@@ -1,5 +1,7 @@
 # StegoSend
 
+[![CI](https://github.com/noaul/iknow/actions/workflows/ci.yml/badge.svg)](https://github.com/noaul/iknow/actions/workflows/ci.yml)
+
 StegoSend 是一个自部署的图片隐写 Web 工具。它在浏览器本地把文本或单个文件加密后嵌入图片，并从生成的 PNG 中恢复内容。
 
 图片、口令和秘密内容不会上传到服务器。Docker 容器只提供静态页面。
@@ -124,6 +126,8 @@ npm test -- --run
 npm run build
 npm run e2e
 ```
+
+GitHub Actions 在每次 push 和 pull request 上运行同一组门禁，并额外构建 Docker 镜像、检查 `/healthz` 与安全响应头。
 
 ## 升级与备份
 
