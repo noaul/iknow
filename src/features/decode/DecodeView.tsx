@@ -50,8 +50,10 @@ export function DecodeView({ startDecode = startDecodeJob }: DecodeViewProps) {
     setError('')
     if (!file) return
     try {
+      if (file.type !== 'image/png') {
+        throw new StegoError('UNSUPPORTED_IMAGE', '提取只支持 PNG，请选择 StegoSend 生成的原始文件。')
+      }
       assertSupportedImage(file)
-      if (file.type !== 'image/png') throw new StegoError('UNSUPPORTED_IMAGE')
       setImage(file)
       setPreviewUrl(URL.createObjectURL(file))
     } catch (reason) {

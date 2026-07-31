@@ -42,6 +42,21 @@ describe('DecodeView', () => {
     expect(await screen.findByLabelText('隐藏文本')).toHaveTextContent('decoded secret')
   })
 
+  it('explains that extraction needs the original PNG', async () => {
+    // Drag-and-drop bypasses the accept filter, so a JPEG can reach this path.
+    const user = userEvent.setup({ applyAccept: false })
+    setup()
+
+    await user.upload(
+      screen.getByLabelText('选择含密 PNG'),
+      new File([new Uint8Array([1, 2, 3])], 'photo.jpg', { type: 'image/jpeg' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '提取只支持 PNG，请选择 StegoSend 生成的原始文件。',
+    )
+  })
+
   it('shows the safe authentication error', async () => {
     const user = userEvent.setup({ delay: null })
     setup({

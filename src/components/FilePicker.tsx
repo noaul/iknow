@@ -5,7 +5,8 @@ import { formatBytes } from '../utils/format'
 export interface FilePickerProps {
   id: string
   label: string
-  accept: string
+  /** Omit to accept any file; a bare wildcard is not a valid accept token. */
+  accept?: string
   file: File | null
   onFile(file: File | null): void
   hint: string

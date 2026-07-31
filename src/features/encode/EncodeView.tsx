@@ -15,6 +15,7 @@ import { CapacityMeter } from '../../components/CapacityMeter'
 import { FilePicker } from '../../components/FilePicker'
 import { ImagePreview } from '../../components/ImagePreview'
 import { PasswordField } from '../../components/PasswordField'
+import { formatBytes } from '../../utils/format'
 import {
   startEncodeJob,
   type StartEncodeJob,
@@ -77,7 +78,10 @@ export function EncodeView({
   const capacity = carrierInfo
     ? calculateCapacity(carrierInfo.width, carrierInfo.height).maxCipherBytes
     : 0
-  const payloadBytes = mode === 'text' ? textEncoder.encode(text).length : (payloadFile?.size ?? 0)
+  const payloadBytes = useMemo(
+    () => (mode === 'text' ? textEncoder.encode(text).length : (payloadFile?.size ?? 0)),
+    [mode, text, payloadFile],
+  )
   const estimatedBytes =
     payloadBytes +
     payloadOverhead(
@@ -85,7 +89,11 @@ export function EncodeView({
       mode === 'file' ? (payloadFile?.type || 'application/octet-stream') : textMime,
     )
   const contentReady = mode === 'text' ? text.length > 0 : Boolean(payloadFile)
-  const tooLarge = payloadBytes > MAX_SECRET_BYTES || (carrierInfo !== null && estimatedBytes > capacity)
+  const overSecretLimit = payloadBytes > MAX_SECRET_BYTES
+  const tooLarge = overSecretLimit || (carrierInfo !== null && estimatedBytes > capacity)
+  const secretSizeError = overSecretLimit
+    ? `秘密内容超过 ${formatBytes(MAX_SECRET_BYTES)} 上限，请选择更小的内容。`
+    : undefined
   const weakPassword = password.length > 0 && passwordLength(password) < 12
   const passwordMismatch = confirmation.length > 0 && password !== confirmation
   const canSubmit =
@@ -200,7 +208,10 @@ export function EncodeView({
             <button
               type="button"
               aria-pressed={mode === 'text'}
-              onClick={() => setMode('text')}
+              onClick={() => {
+                setMode('text')
+                setResultUrl(null)
+              }}
             >
               <FileText size={17} aria-hidden="true" />
               文本
@@ -208,7 +219,10 @@ export function EncodeView({
             <button
               type="button"
               aria-pressed={mode === 'file'}
-              onClick={() => setMode('file')}
+              onClick={() => {
+                setMode('file')
+                setResultUrl(null)
+              }}
             >
               <PackageOpen size={17} aria-hidden="true" />
               文件
@@ -225,22 +239,31 @@ export function EncodeView({
               id="secret-text"
               rows={6}
               value={text}
-              maxLength={MAX_SECRET_BYTES}
+              // One over the byte limit, so reaching this cap always reports
+              // an error rather than truncating silently.
+              maxLength={MAX_SECRET_BYTES + 1}
               placeholder="输入要隐藏的内容"
               onChange={(event) => {
                 setText(event.target.value)
                 setResultUrl(null)
               }}
+              aria-invalid={Boolean(secretSizeError)}
+              aria-describedby={secretSizeError ? 'secret-text-error' : undefined}
             />
+            {secretSizeError && (
+              <p className="field-error" id="secret-text-error" role="alert">
+                {secretSizeError}
+              </p>
+            )}
           </div>
         ) : (
           <FilePicker
             id="secret-file"
             label="秘密文件"
-            accept="*/*"
             file={payloadFile}
             onFile={choosePayloadFile}
             hint="单个文件，最大 5 MiB"
+            error={secretSizeError}
           />
         )}
 
@@ -251,7 +274,10 @@ export function EncodeView({
             id="encode-password"
             label="设置口令"
             value={password}
-            onChange={setPassword}
+            onChange={(value) => {
+              setPassword(value)
+              setResultUrl(null)
+            }}
             error={passwordError}
             hint="至少 12 个 UTF-8 字节"
           />
@@ -259,7 +285,10 @@ export function EncodeView({
             id="confirm-password"
             label="确认口令"
             value={confirmation}
-            onChange={setConfirmation}
+            onChange={(value) => {
+              setConfirmation(value)
+              setResultUrl(null)
+            }}
             error={passwordMismatch ? '两次输入的口令不一致。' : undefined}
           />
         </div>
