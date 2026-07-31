@@ -131,4 +131,24 @@ describe('compression policy', () => {
 
     expect(maybeCompress(source)).toEqual({ bytes: source, compressed: false })
   })
+
+  it('rejects a gzip stream that declares an oversized plaintext', () => {
+    const compressed = maybeCompress(new TextEncoder().encode('private note\n'.repeat(300)))
+    expect(compressed.compressed).toBe(true)
+
+    // The gzip footer drives the output allocation, so a forged size must be
+    // refused before it reaches the inflater.
+    const forged = Uint8Array.from(compressed.bytes)
+    new DataView(forged.buffer).setUint32(forged.length - 4, 0xffffffff, true)
+
+    expect(() => decompress(forged)).toThrow(
+      expect.objectContaining({ code: 'INVALID_PAYLOAD' }),
+    )
+  })
+
+  it('rejects a stream too short to hold a gzip footer', () => {
+    expect(() => decompress(new Uint8Array(4))).toThrow(
+      expect.objectContaining({ code: 'INVALID_PAYLOAD' }),
+    )
+  })
 })

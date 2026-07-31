@@ -11,6 +11,7 @@ export const KDF_ITERATIONS = 600_000
 export const MAX_KDF_ITERATIONS = 1_000_000
 export const MAX_SECRET_BYTES = 5 * 1024 * 1024
 export const MAX_CIPHER_BYTES = MAX_SECRET_BYTES + 1024
+export const MAX_PLAINTEXT_BYTES = MAX_SECRET_BYTES + 1024
 export const MAX_NAME_BYTES = 255
 export const MAX_MIME_BYTES = 127
 
